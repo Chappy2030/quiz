@@ -24,7 +24,7 @@ body{margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.
 .qc select{flex:1 1 100%;min-width:0;min-height:30px;border:1px solid var(--line);border-radius:999px;background:var(--panel);padding:0 8px;font:500 13px "Hanken Grotesk",sans-serif;color:var(--ink)}
 .seg{display:flex;gap:2px;flex:1;padding:2px;background:var(--panel);border-radius:999px}
 .seg button{flex:1;border:0;background:none;border-radius:999px;padding:0 10px;min-height:26px;font-size:13px;font-weight:600;color:var(--mute)}
-.qhb{display:flex;gap:4px}.qhb .btn{white-space:nowrap;padding:0 8px}@media(max-width:600px){.qh h2{display:none}.qh{justify-content:flex-end}.wrap{grid-template-rows:auto minmax(0,.75fr) minmax(0,1.5fr)}}.dif{flex:1 1 100%}.dif button{font-size:11.5px;padding:0 2px}.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px #0b13240d}
+.qhb{display:flex;gap:4px}.qhb .btn{white-space:nowrap;padding:0 8px}@media(max-width:600px){.qh h2{display:none}.qh{justify-content:flex-end}.wrap{grid-template-rows:auto minmax(0,.75fr) minmax(0,1.5fr)}}.dif{flex:1 1 100%}.dif button{font-size:13px}.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px #0b13240d}
 .qbody{flex:1;min-height:0;overflow:auto;user-select:text;font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-size:14px;line-height:1.5;border:1.5px dashed var(--line);border-radius:14px;padding:10px}
 .qbody .ph{height:100%;display:grid;place-items:center;text-align:center;color:var(--mute);font-family:"Hanken Grotesk",sans-serif}
 .qbody .meta{font:600 11px "Hanken Grotesk",sans-serif;color:var(--blue);margin-bottom:6px}
@@ -94,7 +94,7 @@ dialog a{color:var(--blue);font-size:13px}
 
 <div class="card quest">
 <div class="qh"><h2>Questions</h2><span class="qhb"><button class="btn sm" id="resetAll">Reset all</button></span></div>
-<div class="qc"><select id="qcat" aria-label="Category"><option value="any">Any category</option></select><div class="seg dif"><button data-d="0" aria-pressed="true">All</button><button data-d="2" aria-pressed="false">Easy</button><button data-d="3" aria-pressed="false">Med</button><button data-d="4" aria-pressed="false">Hard</button><button data-d="5" aria-pressed="false">Hardest</button></div></div>
+<div class="qc"><select id="qcat" aria-label="Category"><option value="any">Any category</option></select><div class="seg dif"><button data-d="1" aria-pressed="false">Middle school</button><button data-d="2" aria-pressed="true">High school</button></div></div>
 <div class="qbody" id="qbody"><div class="ph">Press Next for a question</div></div>
 <div class="qf"><button class="btn sm" id="qshow">Show answer</button><button class="btn sm pri" id="qnext">Next</button></div>
 </div>
@@ -167,7 +167,7 @@ let armed=0;
 $("#resetAll").onclick=function(){if(!armed){armed=setTimeout(()=>{armed=0;this.textContent="Reset all"},3000);this.textContent="Tap again to confirm";return}clearTimeout(armed);armed=0;this.textContent="Reset all";st.left=GAME;st.run=false;st.a=0;st.b=0;shortTotal=shortLeft=0;shortRun=false;save()};
 requestAnimationFrame(tick);
 
-let M=null,dif=0,short=false,mode="s",cache={},decks={},cur=null,shown=false;
+let M=null,dif=2,short=false,mode="s",cache={},decks={},cur=null,shown=false;
 const qbody=$("#qbody");
 const note=t=>{qbody.replaceChildren();const d=document.createElement("div");d.className="ph";d.textContent=t;qbody.append(d)};
 async function manifest(){
@@ -182,7 +182,7 @@ async function load(slug,m){
  cache[k]=JSON.parse(await new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).text());
  return cache[k];
 }
-const DIFS={2:[1,2],3:[3],4:[4],5:[5]};const SK="quiz-seen-v1";let seen={};try{seen=JSON.parse(localStorage.getItem(SK)||"{}")}catch(e){}
+const DIFS={1:[1],2:[2,3,4,5]};const SK="quiz-seen-v1";let seen={};try{seen=JSON.parse(localStorage.getItem(SK)||"{}")}catch(e){}
 const saveSeen=()=>{try{localStorage.setItem(SK,JSON.stringify(seen))}catch(e){}if(typeof pushSeen==="function")pushSeen()};
 function draw(c,rows){
  const k=c.slug+mode+dif;let d=decks[k];
@@ -199,7 +199,7 @@ function show(){
  qbody.replaceChildren();if(!cur)return;
  const meta=document.createElement("div");meta.className="meta";
  const sub=M.subs[cur.r[1]]||"";
- meta.textContent=[cur.cat,sub&&sub!==cur.cat?sub:"","level "+cur.r[0]].filter(Boolean).join(" · ");qbody.append(meta);
+ meta.textContent=[cur.cat,sub&&sub!==cur.cat?sub:"",(cur.r[0]===1?"Middle school":"High school")].filter(Boolean).join(" · ");qbody.append(meta);
  const txt=document.createElement("div");
  if(mode==="t"||mode==="s"){
   let t=cur.r[2];if(short&&mode==="t"){const s=t.split(/(?<=[.?!])\s+(?=[A-Z"(])/);if(s.length>2)t="\u2026 "+s.slice(-2).join(" ")}
