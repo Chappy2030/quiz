@@ -29,7 +29,7 @@ body{margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.
 .qbody .ph{height:100%;display:grid;place-items:center;text-align:center;color:var(--mute);font-family:"Hanken Grotesk",sans-serif}
 .qbody .meta{font:600 11px "Hanken Grotesk",sans-serif;color:var(--blue);margin-bottom:6px}
 .qbody .ans{margin-top:8px;padding:6px 8px;border-radius:10px;background:#e8f7f0;color:#0a6b49;font-weight:600}
-.qbody ol{margin:6px 0 0;padding-left:20px}.qbody li{margin-bottom:6px}
+.qbody .acc{display:block;margin-top:2px;font-size:.7em;font-weight:500;opacity:.8}.qbody ol{margin:6px 0 0;padding-left:20px}.qbody li{margin-bottom:6px}
 .qf{display:flex;gap:6px;justify-content:flex-end}
 .card{background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:var(--sh)}
 button{font:inherit;color:inherit;cursor:pointer}
@@ -198,6 +198,11 @@ function draw(c,rows){
   d.u=u}
  const i=d.u.pop();(seen[k]=seen[k]||[]).push(i);saveSeen();return i;
 }
+function fit(){
+ let s=22;qbody.style.fontSize=s+"px";
+ while(s>10&&qbody.scrollHeight>qbody.clientHeight+1){s--;qbody.style.fontSize=s+"px"}
+}
+addEventListener("resize",()=>{if(cur)fit()});
 function show(){
  qbody.replaceChildren();if(!cur)return;
  const meta=document.createElement("div");meta.className="meta";
@@ -207,7 +212,7 @@ function show(){
  if(mode==="t"||mode==="s"){
   let t=cur.r[2];if(short&&mode==="t"){const s=t.split(/(?<=[.?!])\s+(?=[A-Z"(])/);if(s.length>2)t="\u2026 "+s.slice(-2).join(" ")}
   txt.textContent=t;qbody.append(txt);
-  if(shown){const a=document.createElement("div");a.className="ans";a.textContent=cur.r[3];qbody.append(a)}
+  if(shown){const a=document.createElement("div");a.className="ans";const t=cur.r[3],k=t.search(/\s[\[(]/);a.textContent=k>0?t.slice(0,k):t;if(k>0){const x=document.createElement("span");x.className="acc";const e=t.slice(k+1);x.textContent=e.length>100?e.slice(0,100).replace(/\S*$/,"")+"\u2026":e;a.append(x)}qbody.append(a)}
  }else{
   txt.textContent=cur.r[2];qbody.append(txt);
   const ol=document.createElement("ol");
@@ -216,7 +221,7 @@ function show(){
    ol.append(li)});
   qbody.append(ol);
  }
- qbody.scrollTop=0;
+ qbody.scrollTop=0;fit();
  $("#qshow").textContent=shown?"Hide answer":"Show answer";
 }
 async function nextQ(){
