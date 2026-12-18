@@ -46,9 +46,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 .wrap[data-n="3"] .team,.wrap[data-n="4"] .team{padding:8px}
 .wrap[data-n="3"] .num{font-size:clamp(32px,min(9vw,8vh),64px)}.wrap[data-n="4"] .num{font-size:clamp(26px,min(8vw,6.2vh),48px)}
 .wrap[data-n="3"] .adj button{min-height:32px;font-size:14px}.wrap[data-n="4"] .adj button{min-height:28px;font-size:13px}
-.wrap[data-n="3"] .team input,.wrap[data-n="4"] .team input{font-size:13px}
+.wrap[data-n="3"] .team input,.wrap[data-n="4"] .team input[readonly]{cursor:pointer;user-select:none;-webkit-user-select:none}.team input:not([readonly]){background:var(--panel);border-radius:8px;outline:2px solid var(--blue)}.team input{touch-action:manipulation;font-size:13px}
 .team{padding:12px;text-align:center;display:flex;flex-direction:column;justify-content:center;min-height:0}
-.team input{width:100%;border:0;background:none;text-align:center;font:600 14px "Hanken Grotesk",sans-serif;color:var(--mute);outline:none}
+.team input[readonly]{cursor:pointer;user-select:none;-webkit-user-select:none}.team input:not([readonly]){background:var(--panel);border-radius:8px;outline:2px solid var(--blue)}.team input{touch-action:manipulation;width:100%;border:0;background:none;text-align:center;font:600 14px "Hanken Grotesk",sans-serif;color:var(--mute);outline:none}
 .num{display:block;width:100%;border:0;background:none;font-size:clamp(44px,min(11vw,11vh),84px);font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums;padding:2px 0 6px;border-radius:16px}
 .num:active{background:var(--panel)}
 .adj{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
@@ -173,7 +173,10 @@ applyTeams();
 document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{st.teams=+b.dataset.t;applyTeams();save()});
 for(const [id,k] of [["#teamA","a"],["#teamB","b"],["#teamC","c"],["#teamD","d"]]){
  const el=$(id),nk="n"+k;
- const inp=el.querySelector("input");inp.value=st[nk];inp.oninput=()=>{st[nk]=inp.value;save()};
+ const inp=el.querySelector("input"),def="Team "+k.toUpperCase();inp.value=st[nk];inp.readOnly=true;inp.title="Double-click to rename";inp.oninput=()=>{st[nk]=inp.value;save()};
+ let lt=0;inp.addEventListener("click",()=>{const t=Date.now();if(t-lt<400&&inp.readOnly){inp.readOnly=false;inp.focus();inp.select()}lt=t});
+ inp.addEventListener("blur",()=>{inp.readOnly=true;if(!inp.value.trim()){inp.value=def;st[nk]=def;save()}});
+ inp.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key==="Escape")inp.blur()});
  el.querySelector(".num").onclick=()=>{st[k]+=5;save()};
  const b=el.querySelectorAll(".adj button");
  [-5,-1,1].forEach((v,i)=>b[i].onclick=()=>{st[k]+=v;save()});
