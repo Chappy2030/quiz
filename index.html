@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Quiz Thing</title>
-<meta name="claude:search" content="A quiz bowl scoreboard and timer. It has a big 15-minute game countdown, two team scores that go up by 5 when tapped with minus 5, minus 1 and plus 1 buttons, and a short answer timer with 10 second, 20 second and 0 presets. Light, clean cards with pill buttons. Also called a quiz bowl timer, scorekeeper or buzzer clock.">
+<meta name="claude:search" content="A quiz bowl scoreboard and timer. It has a big 15-minute game countdown, two, three or four team scores that go up by 5 when tapped with minus 5, minus 1 and plus 1 buttons, and a short answer timer with 10 second, 20 second and 0 presets. Light, clean cards with pill buttons. Also called a quiz bowl timer, scorekeeper or buzzer clock.">
 
 <link rel="icon" href="favicon.svg?v=2">
 <style>
@@ -40,7 +40,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 .main .s{font-size:13px;color:var(--mute);margin-top:4px}
 .main.low .t{color:var(--red)}
 .scores{display:contents}
-#teamA{grid-area:a}#teamB{grid-area:b}
+#teamA{grid-area:a}#teamB{grid-area:b}#teamC{grid-area:c}#teamD{grid-area:d}
+.wrap[data-n="3"]{grid-template-rows:auto repeat(3,minmax(0,1fr));grid-template-areas:"main short" "a short" "b quest" "c quest"}
+.wrap[data-n="4"]{grid-template-rows:auto repeat(4,minmax(0,1fr));grid-template-areas:"main short" "a short" "b short" "c quest" "d quest"}
+.wrap[data-n="3"] .team,.wrap[data-n="4"] .team{padding:8px}
+.wrap[data-n="3"] .num{font-size:clamp(32px,min(9vw,8vh),64px)}.wrap[data-n="4"] .num{font-size:clamp(26px,min(8vw,6.2vh),48px)}
+.wrap[data-n="3"] .adj button{min-height:32px;font-size:14px}.wrap[data-n="4"] .adj button{min-height:28px;font-size:13px}
+.wrap[data-n="3"] .team input,.wrap[data-n="4"] .team input{font-size:13px}
 .team{padding:12px;text-align:center;display:flex;flex-direction:column;justify-content:center;min-height:0}
 .team input{width:100%;border:0;background:none;text-align:center;font:600 14px "Hanken Grotesk",sans-serif;color:var(--mute);outline:none}
 .num{display:block;width:100%;border:0;background:none;font-size:clamp(44px,min(11vw,11vh),84px);font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums;padding:2px 0 6px;border-radius:16px}
@@ -84,6 +90,8 @@ dialog a{color:var(--blue);font-size:13px}
 <div class="scores">
 <div class="card team" id="teamA"><input value="Team A" aria-label="Team A name" maxlength="20"><button class="num" aria-label="Add 5 to Team A">0</button><div class="adj"><button class="neg">-5</button><button class="neg">-1</button><button>+1</button></div></div>
 <div class="card team" id="teamB"><input value="Team B" aria-label="Team B name" maxlength="20"><button class="num" aria-label="Add 5 to Team B">0</button><div class="adj"><button class="neg">-5</button><button class="neg">-1</button><button>+1</button></div></div>
+<div class="card team" id="teamC" hidden><input value="Team C" aria-label="Team C name" maxlength="20"><button class="num" aria-label="Add 5 to Team C">0</button><div class="adj"><button class="neg">-5</button><button class="neg">-1</button><button>+1</button></div></div>
+<div class="card team" id="teamD" hidden><input value="Team D" aria-label="Team D name" maxlength="20"><button class="num" aria-label="Add 5 to Team D">0</button><div class="adj"><button class="neg">-5</button><button class="neg">-1</button><button>+1</button></div></div>
 </div>
 
 <div class="card short">
@@ -98,8 +106,9 @@ dialog a{color:var(--blue);font-size:13px}
 </div>
 </div>
 
-<dialog id="settings" aria-labelledby="setTitle"><form method="dialog"><h2 id="setTitle">Question settings</h2>
+<dialog id="settings" aria-labelledby="setTitle"><form method="dialog"><h2 id="setTitle">Settings</h2>
 <label>Category<span class="qc"><select id="qcat" aria-label="Category"><option value="any">Any category</option></select></span></label>
+<label>Teams<span class="qc"><span class="seg"><button type="button" data-t="2" aria-pressed="true">2</button><button type="button" data-t="3" aria-pressed="false">3</button><button type="button" data-t="4" aria-pressed="false">4</button></span></span></label>
 <label>Level<span class="qc"><span class="seg dif"><button type="button" data-d="1" aria-pressed="false">Middle school</button><button type="button" data-d="2" aria-pressed="true">High school</button></span></span></label>
 <div class="row"><button type="button" class="btn" id="resetAll" style="margin-right:auto">Reset all</button><button class="btn pri">Done</button></div></form></dialog>
 <dialog id="auth" aria-labelledby="authTitle">
@@ -125,11 +134,11 @@ dialog a{color:var(--blue);font-size:13px}
 <script src="sso.js"></script>
 <script>
 const GAME=15*60, KEY="quiz-thing-v1";
-let st={left:GAME,run:false,a:0,b:0,na:"Team A",nb:"Team B"};
+let st={left:GAME,run:false,teams:2,a:0,b:0,c:0,d:0,na:"Team A",nb:"Team B",nc:"Team C",nd:"Team D"};
 try{Object.assign(st,JSON.parse(localStorage.getItem(KEY)||"{}"));st.run=false}catch(e){}
 let doneT=0,shortTotal=0,shortLeft=0,shortRun=false,last=performance.now();
 const $=s=>document.querySelector(s);
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({left:st.left,a:st.a,b:st.b,na:st.na,nb:st.nb}))}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({left:st.left,teams:st.teams,a:st.a,b:st.b,c:st.c,d:st.d,na:st.na,nb:st.nb,nc:st.nc,nd:st.nd}))}catch(e){}};
 let ac;
 function beep(n=1){try{ac=ac||new AudioContext();for(let i=0;i<n;i++){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.value=.2;o.connect(g);g.connect(ac.destination);const t=ac.currentTime+i*.3;o.start(t);o.stop(t+.2)}}catch(e){}}
 function fmt(s){s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
@@ -137,7 +146,7 @@ function render(){
  $("#mainT").textContent=fmt(st.left);
  $("#mainS").textContent=st.left<=0?"Time's up":st.run?"Running · click to pause":(st.left===GAME?"Click to start":"Paused · click to resume");
  $("#main").classList.toggle("low",st.left<=60&&st.left>0);
- $("#teamA .num").textContent=st.a;$("#teamB .num").textContent=st.b;
+ for(const k of "abcd")$("#team"+k.toUpperCase()+" .num").textContent=st[k];
  const d=$("#dial");
  $("#shortT").textContent=shortLeft>0?(shortLeft<10?shortLeft.toFixed(1):Math.ceil(shortLeft)):"0";
  d.style.setProperty("--p",shortTotal?(shortLeft/shortTotal*100):0);
@@ -154,8 +163,16 @@ function toggleMain(){if(st.left<=0)return;st.run=!st.run;save()}
 $("#main").onclick=toggleMain;
 $("#main").onkeydown=e=>{if(e.key==="Enter"){toggleMain()}};
 document.addEventListener("keydown",e=>{if(e.code==="Space"&&!/^(INPUT|SELECT|BUTTON)$/.test(e.target.tagName)){e.preventDefault();toggleMain()}});
-for(const [id,k] of [["#teamA","a"],["#teamB","b"]]){
- const el=$(id),nk=k==="a"?"na":"nb";
+function applyTeams(){
+ const n=st.teams=[2,3,4].includes(+st.teams)?+st.teams:2;
+ document.querySelector(".wrap").dataset.n=n;
+ "abcd".split("").forEach((k,i)=>{$("#team"+k.toUpperCase()).hidden=i>=n});
+ document.querySelectorAll("[data-t]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.t===n));
+}
+applyTeams();
+document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{st.teams=+b.dataset.t;applyTeams();save()});
+for(const [id,k] of [["#teamA","a"],["#teamB","b"],["#teamC","c"],["#teamD","d"]]){
+ const el=$(id),nk="n"+k;
  const inp=el.querySelector("input");inp.value=st[nk];inp.oninput=()=>{st[nk]=inp.value;save()};
  el.querySelector(".num").onclick=()=>{st[k]+=5;save()};
  const b=el.querySelectorAll(".adj button");
@@ -166,7 +183,7 @@ document.querySelectorAll(".presets button").forEach(b=>b.onclick=()=>{
 });
 $("#dial").onclick=()=>{if(shortLeft>0)shortRun=!shortRun};
 let armed=0;
-$("#resetAll").onclick=function(){if(!armed){armed=setTimeout(()=>{armed=0;this.textContent="Reset all"},3000);this.textContent="Tap again to confirm";return}clearTimeout(armed);armed=0;this.textContent="Reset all";st.left=GAME;st.run=false;st.a=0;st.b=0;shortTotal=shortLeft=0;shortRun=false;save()};
+$("#resetAll").onclick=function(){if(!armed){armed=setTimeout(()=>{armed=0;this.textContent="Reset all"},3000);this.textContent="Tap again to confirm";return}clearTimeout(armed);armed=0;this.textContent="Reset all";st.left=GAME;st.run=false;st.a=st.b=st.c=st.d=0;shortTotal=shortLeft=0;shortRun=false;save()};
 requestAnimationFrame(tick);
 
 let M=null,dif=2,short=false,mode="s",cache={},decks={},cur=null,shown=false;
