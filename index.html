@@ -93,8 +93,8 @@ dialog a{color:var(--blue);font-size:13px}
 </div>
 
 <div class="card quest">
-<div class="qh"><h2>Questions</h2><span class="qhb"><button class="btn sm" id="qlen" title="Show only the last two sentences of tossups">Short: on</button> <button class="btn sm" id="resetAll">Reset all</button></span></div>
-<div class="qc"><select id="qcat" aria-label="Category"><option value="any">Any category</option></select><div class="seg"><button data-m="t" aria-pressed="true">Tossup</button><button data-m="b" aria-pressed="false">Bonus</button><button data-m="s" aria-pressed="false">Quick</button></div><div class="seg dif"><button data-d="0" aria-pressed="true">All</button><button data-d="2" aria-pressed="false">Easy</button><button data-d="3" aria-pressed="false">Med</button><button data-d="4" aria-pressed="false">Hard</button><button data-d="5" aria-pressed="false">Hardest</button></div></div>
+<div class="qh"><h2>Questions</h2><span class="qhb"><button class="btn sm" id="resetAll">Reset all</button></span></div>
+<div class="qc"><select id="qcat" aria-label="Category"><option value="any">Any category</option></select><div class="seg dif"><button data-d="0" aria-pressed="true">All</button><button data-d="2" aria-pressed="false">Easy</button><button data-d="3" aria-pressed="false">Med</button><button data-d="4" aria-pressed="false">Hard</button><button data-d="5" aria-pressed="false">Hardest</button></div></div>
 <div class="qbody" id="qbody"><div class="ph">Press Next for a question</div></div>
 <div class="qf"><button class="btn sm" id="qshow">Show answer</button><button class="btn sm pri" id="qnext">Next</button></div>
 </div>
@@ -167,7 +167,7 @@ let armed=0;
 $("#resetAll").onclick=function(){if(!armed){armed=setTimeout(()=>{armed=0;this.textContent="Reset all"},3000);this.textContent="Tap again to confirm";return}clearTimeout(armed);armed=0;this.textContent="Reset all";st.left=GAME;st.run=false;st.a=0;st.b=0;shortTotal=shortLeft=0;shortRun=false;save()};
 requestAnimationFrame(tick);
 
-let M=null,dif=0,short=true,mode="t",cache={},decks={},cur=null,shown=false;
+let M=null,dif=0,short=false,mode="s",cache={},decks={},cur=null,shown=false;
 const qbody=$("#qbody");
 const note=t=>{qbody.replaceChildren();const d=document.createElement("div");d.className="ph";d.textContent=t;qbody.append(d)};
 async function manifest(){
@@ -241,7 +241,6 @@ document.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{
  dif=+b.dataset.d;document.querySelectorAll("[data-d]").forEach(x=>x.setAttribute("aria-pressed",x===b));
  cur=null;nextQ();
 });
-$("#qlen").onclick=e=>{short=!short;e.currentTarget.textContent=short?"Short: on":"Short: off";show()};
 manifest().catch(()=>{});
 /* sign-in: the shared chappy.fish (Money Thing) account. Seen-question history is synced in table quiz_state. */
 const SB_URL="https://ylmqvrefuphrbldrslvi.supabase.co",PUBKEY="sb_publishable_1vrWWfnBt5fKZrKxgurGUQ_jmiFSnhI";
