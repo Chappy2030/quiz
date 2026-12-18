@@ -156,7 +156,8 @@ function render(){
 function tick(now){
  const dt=(now-last)/1000;last=now;
  if(st.run&&st.left>0){st.left-=dt;if(st.left<=0){st.left=0;st.run=false;beep(3);save()}}
- if(shortRun&&shortLeft>0){shortLeft-=dt;if(shortLeft<=0){shortLeft=0;shortRun=false;beep(2);clearTimeout(doneT);doneT=setTimeout(()=>{if(shortLeft<=0){shortTotal=0}},10000)}}
+ if(shortRun&&shortLeft>0){shortLeft-=dt;if(shortLeft<=0){shortLeft=0;shortRun=false;beep(2);doneT=Date.now()}}
+ if(shortTotal>0&&shortLeft<=0&&doneT&&Date.now()-doneT>10000){shortTotal=0;doneT=0}
  render();requestAnimationFrame(tick);
 }
 function toggleMain(){if(st.left<=0)return;st.run=!st.run;save()}
@@ -182,7 +183,7 @@ for(const [id,k] of [["#teamA","a"],["#teamB","b"],["#teamC","c"],["#teamD","d"]
  [-5,-1,1].forEach((v,i)=>b[i].onclick=()=>{st[k]+=v;save()});
 }
 document.querySelectorAll(".presets button").forEach(b=>b.onclick=()=>{
- const s=+b.dataset.s;clearTimeout(doneT);shortTotal=s;shortLeft=s;shortRun=s>0;last=performance.now();
+ const s=+b.dataset.s;doneT=0;shortTotal=s;shortLeft=s;shortRun=s>0;last=performance.now();
 });
 $("#dial").onclick=()=>{if(shortLeft>0)shortRun=!shortRun};
 let armed=0;
