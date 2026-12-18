@@ -150,14 +150,18 @@ async function load(slug,m){
  cache[k]=JSON.parse(await new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).text());
  return cache[k];
 }
+const SK="quiz-seen-v1";let seen={};try{seen=JSON.parse(localStorage.getItem(SK)||"{}")}catch(e){}
+const saveSeen=()=>{try{localStorage.setItem(SK,JSON.stringify(seen))}catch(e){}};
 function draw(c,rows){
  const k=c.slug+mode+dif;let d=decks[k];
- if(!d){const o=[];
-  rows.forEach((r,i)=>{if(!dif||r[0]===dif)o.push(i)});
-  d=decks[k]={o,i:o.length}}
+ if(!d){const o=[];rows.forEach((r,i)=>{if(!dif||r[0]===dif)o.push(i)});d=decks[k]={o,u:null}}
  if(!d.o.length)return -1;
- if(d.i>=d.o.length){const o=d.o;for(let i=o.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[o[i],o[j]]=[o[j],o[i]]}d.i=0}
- return d.o[d.i++];
+ if(!d.u||!d.u.length){
+  const s=new Set(seen[k]||[]);let u=d.o.filter(i=>!s.has(i));
+  if(!u.length){seen[k]=[];u=d.o.slice()}
+  for(let i=u.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[u[i],u[j]]=[u[j],u[i]]}
+  d.u=u}
+ const i=d.u.pop();(seen[k]=seen[k]||[]).push(i);saveSeen();return i;
 }
 function show(){
  qbody.replaceChildren();if(!cur)return;
