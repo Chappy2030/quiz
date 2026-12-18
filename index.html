@@ -13,7 +13,7 @@
 *{box-sizing:border-box}
 html,body{height:100%}
 body{margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.4 "Hanken Grotesk",system-ui,sans-serif;-webkit-tap-highlight-color:transparent;user-select:none}
-.wrap{height:100dvh;padding:12px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) minmax(0,1fr);grid-template-areas:"main short" "a short" "b quest";gap:12px}
+.wrap{height:100dvh;padding:12px;display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);grid-template-rows:auto minmax(0,1fr) minmax(0,1fr);grid-template-areas:"main short" "a short" "b quest";gap:12px}
 .quest{grid-area:quest;padding:16px;display:flex;flex-direction:column;min-height:0}
 .quest{gap:8px;padding:12px;position:relative}.qf{align-items:center;gap:4px}.qf .btn{min-height:32px;height:32px;flex:none;padding:0 11px}.qf .gear,.qf #qback{width:32px;padding:0;padding:0;display:grid;place-items:center;border-radius:50%}.qf #qback{margin-right:auto;font-size:16px}.qf .gear svg{width:18px;height:18px}.qbody{display:flex;flex-direction:column;overflow-wrap:anywhere}.qin{margin:auto 0}
 .quest h2{margin:0;font-size:13px;font-weight:600;color:var(--mute)}
@@ -61,7 +61,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .presets button{flex:1;min-width:0;min-height:42px;border-radius:999px;border:0;background:var(--panel);font-weight:600;font-size:16px}
 .presets button:active{background:var(--nav);color:#fff}
 @media(max-height:480px){.main .s,.short .hint{display:none}}
-#acctBtn{position:absolute;top:8px;right:8px;min-height:26px;padding:0 10px;font-size:12px}
+#acctBtn{position:absolute;top:6px;right:6px;min-height:26px;padding:0 10px;font-size:12px;display:flex;align-items:center;gap:5px}@media(max-width:600px){#acctBtn{top:4px;right:4px;width:24px;height:24px;min-height:24px;padding:0;justify-content:center}#acctBtn .lbl{display:none}}
 input{user-select:text}[hidden]{display:none!important}
 dialog{border:1px solid var(--line);border-radius:18px;padding:0;width:min(420px,calc(100vw - 24px));background:var(--card);color:var(--ink);box-shadow:0 24px 60px #0b132440}
 dialog::backdrop{background:#0b132455}
@@ -76,7 +76,7 @@ dialog a{color:var(--blue);font-size:13px}
 </head>
 <body>
 <div class="wrap">
-<div class="main" id="main" role="button" tabindex="0" aria-label="Game timer, click to start or pause"><button class="btn" id="acctBtn" hidden>Sign in</button>
+<div class="main" id="main" role="button" tabindex="0" aria-label="Game timer, click to start or pause"><button class="btn" id="acctBtn" hidden aria-label="Sign in" title="Sign in"><span class="lbl">Sign in</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></button>
 <div class="t" id="mainT">15:00</div>
 <div class="s" id="mainS">Click to start</div>
 </div>
@@ -267,7 +267,7 @@ function friendly(e){
 }
 function renderAcct(){
  const mfa=authStep==="mfa"&&!cloud;
- $("#acctBtn").textContent=cloud?"Account":"Sign in";
+ {const t=cloud?"Account":"Sign in";$("#acctBtn .lbl").textContent=t;$("#acctBtn").title=t;$("#acctBtn").setAttribute("aria-label",t)}
  $("#authTitle").textContent=cloud?"Your account":mfa?"Two-step code":"Sign in";
  $("#authSub").hidden=!!cloud||mfa;$("#authIn").hidden=!!cloud;$("#authOut").hidden=!cloud;$("#aHelp").hidden=!!cloud;
  $("#aUserL").hidden=$("#aPassL").hidden=mfa;$("#aCodeL").hidden=!mfa;
