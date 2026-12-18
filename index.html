@@ -94,7 +94,7 @@ dialog a{color:var(--blue);font-size:13px}
 
 <div class="card quest">
 <div class="qh"><h2>Questions</h2><span class="qhb"><button class="btn sm" id="qlen" title="Show only the last two sentences of tossups">Short: on</button> <button class="btn sm" id="resetAll">Reset all</button></span></div>
-<div class="qc"><select id="qcat" aria-label="Category"><option value="any">Any category</option></select><div class="seg"><button data-m="t" aria-pressed="true">Tossup</button><button data-m="b" aria-pressed="false">Bonus</button></div><div class="seg dif"><button data-d="0" aria-pressed="true">All</button><button data-d="2" aria-pressed="false">Easy</button><button data-d="3" aria-pressed="false">Med</button><button data-d="4" aria-pressed="false">Hard</button><button data-d="5" aria-pressed="false">Hardest</button></div></div>
+<div class="qc"><select id="qcat" aria-label="Category"><option value="any">Any category</option></select><div class="seg"><button data-m="t" aria-pressed="true">Tossup</button><button data-m="b" aria-pressed="false">Bonus</button><button data-m="s" aria-pressed="false">Quick</button></div><div class="seg dif"><button data-d="0" aria-pressed="true">All</button><button data-d="2" aria-pressed="false">Easy</button><button data-d="3" aria-pressed="false">Med</button><button data-d="4" aria-pressed="false">Hard</button><button data-d="5" aria-pressed="false">Hardest</button></div></div>
 <div class="qbody" id="qbody"><div class="ph">Press Next for a question</div></div>
 <div class="qf"><button class="btn sm" id="qshow">Show answer</button><button class="btn sm pri" id="qnext">Next</button></div>
 </div>
@@ -182,11 +182,11 @@ async function load(slug,m){
  cache[k]=JSON.parse(await new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).text());
  return cache[k];
 }
-const SK="quiz-seen-v1";let seen={};try{seen=JSON.parse(localStorage.getItem(SK)||"{}")}catch(e){}
+const DIFS={2:[1,2],3:[3],4:[4],5:[5]};const SK="quiz-seen-v1";let seen={};try{seen=JSON.parse(localStorage.getItem(SK)||"{}")}catch(e){}
 const saveSeen=()=>{try{localStorage.setItem(SK,JSON.stringify(seen))}catch(e){}if(typeof pushSeen==="function")pushSeen()};
 function draw(c,rows){
  const k=c.slug+mode+dif;let d=decks[k];
- if(!d){const o=[];rows.forEach((r,i)=>{if(!dif||r[0]===dif)o.push(i)});d=decks[k]={o,u:null}}
+ if(!d){const o=[];rows.forEach((r,i)=>{if(!dif||DIFS[dif].includes(r[0]))o.push(i)});d=decks[k]={o,u:null}}
  if(!d.o.length)return -1;
  if(!d.u||!d.u.length){
   const s=new Set(seen[k]||[]);let u=d.o.filter(i=>!s.has(i));
@@ -201,8 +201,8 @@ function show(){
  const sub=M.subs[cur.r[1]]||"";
  meta.textContent=[cur.cat,sub&&sub!==cur.cat?sub:"","level "+cur.r[0]].filter(Boolean).join(" · ");qbody.append(meta);
  const txt=document.createElement("div");
- if(mode==="t"){
-  let t=cur.r[2];if(short){const s=t.split(/(?<=[.?!])\s+(?=[A-Z"(])/);if(s.length>2)t="\u2026 "+s.slice(-2).join(" ")}
+ if(mode==="t"||mode==="s"){
+  let t=cur.r[2];if(short&&mode==="t"){const s=t.split(/(?<=[.?!])\s+(?=[A-Z"(])/);if(s.length>2)t="\u2026 "+s.slice(-2).join(" ")}
   txt.textContent=t;qbody.append(txt);
   if(shown){const a=document.createElement("div");a.className="ans";a.textContent=cur.r[3];qbody.append(a)}
  }else{
