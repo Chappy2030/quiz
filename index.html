@@ -61,11 +61,22 @@ button{font:inherit;color:inherit;cursor:pointer}
 .presets button{flex:1;min-width:0;min-height:42px;border-radius:999px;border:0;background:var(--panel);font-weight:600;font-size:16px}
 .presets button:active{background:var(--nav);color:#fff}
 @media(max-height:480px){.main .s,.short .hint{display:none}}
+#acctBtn{position:absolute;top:8px;right:8px;min-height:26px;padding:0 10px;font-size:12px}
+input{user-select:text}[hidden]{display:none!important}
+dialog{border:1px solid var(--line);border-radius:18px;padding:0;width:min(420px,calc(100vw - 24px));background:var(--card);color:var(--ink);box-shadow:0 24px 60px #0b132440}
+dialog::backdrop{background:#0b132455}
+dialog form{display:grid;gap:12px;padding:20px}
+dialog h2{margin:0;font-size:18px}
+dialog .mute,dialog .small{color:var(--mute);font-size:13px;margin:0}
+dialog label{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--mute)}
+dialog .f{min-height:42px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;font:16px "Hanken Grotesk",sans-serif;color:var(--ink)}
+dialog .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+dialog a{color:var(--blue);font-size:13px}
 </style>
 </head>
 <body>
 <div class="wrap">
-<div class="main" id="main" role="button" tabindex="0" aria-label="Game timer, click to start or pause">
+<div class="main" id="main" role="button" tabindex="0" aria-label="Game timer, click to start or pause"><button class="btn" id="acctBtn" hidden>Sign in</button>
 <div class="t" id="mainT">15:00</div>
 <div class="s" id="mainS">Click to start</div>
 </div>
@@ -89,6 +100,27 @@ button{font:inherit;color:inherit;cursor:pointer}
 </div>
 </div>
 
+<dialog id="auth" aria-labelledby="authTitle">
+ <form id="authForm">
+  <h2 id="authTitle">Sign in</h2>
+  <p class="mute" id="authSub">Use your Money Thing account (the same sign-in as every chappy.fish site). Your seen questions are then saved to your account and follow you to any device.</p>
+  <div id="authIn" style="display:grid;gap:12px">
+   <label id="aUserL">Username or email<input class="f" id="aUser" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254"></label>
+   <label id="aPassL">Password<input class="f" id="aPass" type="password" autocomplete="current-password" maxlength="200"></label>
+   <label id="aCodeL" hidden>6-digit code from your authenticator app<input class="f" id="aCode" inputmode="numeric" autocomplete="one-time-code" maxlength="7"></label>
+  </div>
+  <div id="authOut" hidden><p>Signed in as <b id="aWho"></b>. The questions you've seen are saved to your account.</p></div>
+  <p class="small" id="aMsg" role="status"></p>
+  <div class="row">
+   <a id="aHelp" href="https://money.chappy.fish/" target="_blank" rel="noopener" style="margin-right:auto;align-self:center">No account, or forgot your password?</a>
+   <button type="button" class="btn" id="aClose">Close</button>
+   <button type="button" class="btn" id="aOut" hidden>Sign out</button>
+   <button type="submit" class="btn pri" id="aBtn">Sign in</button>
+  </div>
+ </form>
+</dialog>
+<script src="vendor/supabase-2.119.2.js"></script>
+<script src="sso.js"></script>
 <script>
 const GAME=15*60, KEY="quiz-thing-v1";
 let st={left:GAME,run:false,a:0,b:0,na:"Team A",nb:"Team B"};
@@ -151,7 +183,7 @@ async function load(slug,m){
  return cache[k];
 }
 const SK="quiz-seen-v1";let seen={};try{seen=JSON.parse(localStorage.getItem(SK)||"{}")}catch(e){}
-const saveSeen=()=>{try{localStorage.setItem(SK,JSON.stringify(seen))}catch(e){}};
+const saveSeen=()=>{try{localStorage.setItem(SK,JSON.stringify(seen))}catch(e){}if(typeof pushSeen==="function")pushSeen()};
 function draw(c,rows){
  const k=c.slug+mode+dif;let d=decks[k];
  if(!d){const o=[];rows.forEach((r,i)=>{if(!dif||r[0]===dif)o.push(i)});d=decks[k]={o,u:null}}
@@ -211,6 +243,89 @@ document.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{
 });
 $("#qlen").onclick=e=>{short=!short;e.currentTarget.textContent=short?"Short: on":"Short: off";show()};
 manifest().catch(()=>{});
+/* sign-in: the shared chappy.fish (Money Thing) account. Seen-question history is synced in table quiz_state. */
+const SB_URL="https://ylmqvrefuphrbldrslvi.supabase.co",PUBKEY="sb_publishable_1vrWWfnBt5fKZrKxgurGUQ_jmiFSnhI";
+let sb=null,cloud=null,authStep="signin",authBusy=false,pushT=0,remoteAt="";
+function friendly(e){
+ const c=(e&&(e.code||e.error_code||e.error))||"",s=e&&e.status,m=String(e&&e.message||"");
+ if(e instanceof TypeError||/fetch|network/i.test(m)||c==="network")return "Can't reach the server. Check your connection.";
+ if(c==="invalid_credentials")return "Username or password is incorrect.";
+ if(c==="email_not_confirmed")return "Confirm your email first: check your inbox for the link.";
+ if(s===429||/rate_limit/.test(c))return "Too many attempts. Wait a few minutes and try again.";
+ if(/mfa|totp/.test(c)||c==="invalid_code"||c==="need_code")return "That code didn't work. Use the newest 6-digit code.";
+ if(c==="missing")return "Enter your username or email and your password.";
+ return "Something went wrong. Please try again.";
+}
+function renderAcct(){
+ const mfa=authStep==="mfa"&&!cloud;
+ $("#acctBtn").textContent=cloud?"Account":"Sign in";
+ $("#authTitle").textContent=cloud?"Your account":mfa?"Two-step code":"Sign in";
+ $("#authSub").hidden=!!cloud||mfa;$("#authIn").hidden=!!cloud;$("#authOut").hidden=!cloud;$("#aHelp").hidden=!!cloud;
+ $("#aUserL").hidden=$("#aPassL").hidden=mfa;$("#aCodeL").hidden=!mfa;
+ $("#aBtn").hidden=!!cloud;$("#aBtn").textContent=mfa?"Verify":"Sign in";$("#aOut").hidden=!cloud;
+ if(cloud)$("#aWho").textContent=cloud.email||"your account";
+}
+function openAuth(){
+ renderAcct();$("#aMsg").textContent="";
+ const d=$("#auth");if(!d.open)d.showModal();(authStep==="mfa"?$("#aCode"):cloud?$("#aClose"):$("#aUser")).focus();
+}
+function mergeSeen(r){let ch=false;for(const k in r||{}){if(!Array.isArray(r[k]))continue;const s=new Set(seen[k]||[]);const n=s.size;r[k].forEach(i=>s.add(i));if(s.size!==n||!seen[k]){seen[k]=[...s];ch=true}}return ch}
+async function pullSeen(){
+ const{data,error}=await sb.from("quiz_state").select("data,updated_at").maybeSingle();
+ if(error)throw error;
+ if(data){remoteAt=data.updated_at;if(mergeSeen(data.data&&data.data.seen)){for(const k in decks)decks[k].u=null;try{localStorage.setItem(SK,JSON.stringify(seen))}catch(e){}pushSeen(true)}}
+ else pushSeen(true);
+}
+function pushSeen(now){
+ if(!cloud)return;clearTimeout(pushT);
+ pushT=setTimeout(async()=>{try{const{data,error}=await sb.from("quiz_state").upsert({user_id:cloud.uid,data:{seen}},{onConflict:"user_id"}).select("updated_at").single();if(!error&&data)remoteAt=data.updated_at}catch(e){}},now?0:1500);
+}
+async function toCloud(u){cloud={uid:u.id,email:u.email};renderAcct();try{await pullSeen()}catch(e){$("#acctBtn").title="Signed in, but the history table isn't set up yet"}}
+function toLocal(){cloud=null;clearTimeout(pushT);renderAcct()}
+async function afterSignIn(){
+ const{data:a}=await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+ if(a&&a.nextLevel==="aal2"&&a.currentLevel!=="aal2"){authStep="mfa";openAuth();return}
+ authStep="signin";const{data}=await sb.auth.getSession();if(!data.session)throw{code:"missing"};
+ if($("#auth").open)$("#auth").close();await toCloud(data.session.user);
+}
+$("#acctBtn").addEventListener("click",e=>{e.stopPropagation();openAuth()});
+$("#acctBtn").addEventListener("keydown",e=>e.stopPropagation());
+$("#aClose").onclick=()=>$("#auth").close();
+$("#aOut").onclick=()=>{$("#auth").close();sb.auth.signOut().finally(toLocal)};
+$("#authForm").addEventListener("submit",async e=>{
+ e.preventDefault();if(authBusy||!sb)return;
+ if(location.protocol==="http:"&&location.hostname!=="localhost"){$("#aMsg").textContent="Sign-in only works on the secure address (https://quiz.chappy.fish). It isn't ready yet.";return}
+ authBusy=true;$("#aBtn").disabled=true;$("#aMsg").textContent="One moment\u2026";
+ try{
+  if(authStep==="mfa"){
+   const code=$("#aCode").value.replace(/\s/g,"");if(!/^\d{6}$/.test(code))throw{code:"need_code"};
+   const{data:f}=await sb.auth.mfa.listFactors();const fac=f&&f.totp&&f.totp[0];if(!fac)throw{code:"mfa"};
+   const{error}=await sb.auth.mfa.challengeAndVerify({factorId:fac.id,code});if(error)throw error;$("#aCode").value="";
+  }else{
+   const u=$("#aUser").value.trim().toLowerCase(),pw=$("#aPass").value;if(!u||!pw)throw{code:"missing"};
+   if(u.includes("@")){const{error}=await sb.auth.signInWithPassword({email:u,password:pw});if(error)throw error}
+   else{
+    const{data,error}=await sb.functions.invoke("plaid",{body:{action:"login",username:u,password:pw}});
+    if(error){let c="network";try{c=(await error.context.json()).error||c}catch(x){}throw{code:c}}
+    const{error:e2}=await sb.auth.setSession(data);if(e2)throw e2;
+   }
+   $("#aPass").value="";
+  }
+  $("#aMsg").textContent="";await afterSignIn();
+ }catch(err){$("#aMsg").textContent=friendly(err)}
+ finally{authBusy=false;$("#aBtn").disabled=false}
+});
+(function initAuth(){
+ if(window.claude||!window.supabase)return;
+ try{sb=window.supabase.createClient(SB_URL,PUBKEY,{auth:{flowType:"pkce",persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:"chappy-auth",storage:window.chappySSO}})}catch(e){return}
+ $("#acctBtn").hidden=false;
+ sb.auth.onAuthStateChange((ev,session)=>{setTimeout(()=>{
+  if(ev==="SIGNED_OUT")toLocal();
+  else if(ev==="INITIAL_SESSION"&&session)afterSignIn().catch(()=>{});
+ },0)});
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&cloud)pullSeen().catch(()=>{})});
+})();
+
 </script>
 </body>
 </html>
