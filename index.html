@@ -94,7 +94,7 @@ dialog a{color:var(--blue);font-size:13px}
 
 <div class="card quest">
 <div class="qbody" id="qbody"><div class="ph">Press Next for a question</div></div>
-<div class="qf"><button class="btn gear" id="gear" aria-label="Question settings" title="Settings"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="btn sm" id="qshow">Show answer</button><button class="btn sm pri" id="qnext">Next</button></div>
+<div class="qf"><button class="btn gear" id="gear" aria-label="Question settings" title="Settings"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="btn sm" id="qback" aria-label="Previous question" title="Previous question">&#8592;</button><button class="btn sm" id="qshow">Answer</button><button class="btn sm pri" id="qnext">Next</button></div>
 </div>
 </div>
 
@@ -202,13 +202,17 @@ function fit(){
  while(s>10&&qbody.scrollHeight>qbody.clientHeight+1){s--;qbody.style.fontSize=s+"px"}
 }
 addEventListener("resize",()=>{if(cur)fit()});
+const cleanQ=t=>t.replace(/\b[Ff]or (?:10|ten) points(?: each)?[,:]?\s*/g,"").replace(/(^|[.?!]\s+)([a-z])/g,(m,a,b)=>a+b.toUpperCase());
+let hist=[],fwd=[];
+function go(q){if(cur){hist.push(cur);if(hist.length>200)hist.shift()}cur=q;shown=false;show()}
+function backQ(){if(!hist.length)return;if(cur)fwd.push(cur);cur=hist.pop();shown=false;show()}
 function show(){
  qbody.replaceChildren();if(!cur)return;
  const root=document.createElement("div");root.className="qin";
  const meta=document.createElement("div");meta.className="meta";
  const sub=M.subs[cur.r[1]]||"";
  meta.textContent=[cur.cat,sub&&sub!==cur.cat?sub:"",(cur.r[0]===1?"Middle school":"High school")].filter(Boolean).join(" \u00b7 ");
- const txt=document.createElement("div");txt.className="qt";txt.textContent=cur.r[2];
+ const txt=document.createElement("div");txt.className="qt";txt.textContent=cleanQ(cur.r[2]);
  root.append(meta,txt);
  if(shown){
   const a=document.createElement("div");a.className="ans";
@@ -217,9 +221,10 @@ function show(){
   root.append(a);
  }
  qbody.append(root);qbody.scrollTop=0;fit();
- $("#qshow").textContent=shown?"Hide answer":"Show answer";
+ $("#qshow").textContent=shown?"Hide":"Answer";
 }
 async function nextQ(){
+ if(fwd.length){go(fwd.pop());return}
  try{
   note("Loading…");
   await manifest();
@@ -228,22 +233,23 @@ async function nextQ(){
   for(let i=pool.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[pool[i],pool[j]]=[pool[j],pool[i]]}
   for(const c of pool){
    const rows=await load(c.slug,mode),ix=draw(c,rows);
-   if(ix>=0){cur={cat:c.name,r:rows[ix]};shown=false;show();return}
+   if(ix>=0){go({cat:c.name,r:rows[ix]});return}
   }
   cur=null;note("No questions match. Try another level.");
  }catch(e){note("Couldn't load questions. Try again.")}
 }
-$("#qnext").onclick=nextQ;
+$("#qnext").onclick=nextQ;$("#qback").onclick=backQ;
+qbody.onclick=()=>{if(String(getSelection()))return;if(!cur)nextQ();else if(!shown){shown=true;show()}else nextQ()};
 $("#qshow").onclick=()=>{if(!cur)return;shown=!shown;show()};
 $("#gear").onclick=()=>$("#settings").showModal();
-$("#qcat").onchange=()=>{cur=null;nextQ()};
+$("#qcat").onchange=()=>{cur=null;fwd.length=0;nextQ()};
 document.querySelectorAll(".seg button[data-m]").forEach(b=>b.onclick=()=>{
  mode=b.dataset.m;document.querySelectorAll(".seg button[data-m]").forEach(x=>x.setAttribute("aria-pressed",x===b));
- cur=null;nextQ();
+ cur=null;fwd.length=0;nextQ();
 });
 document.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{
  dif=+b.dataset.d;document.querySelectorAll("[data-d]").forEach(x=>x.setAttribute("aria-pressed",x===b));
- cur=null;nextQ();
+ cur=null;fwd.length=0;nextQ();
 });
 manifest().catch(()=>{});
 /* sign-in: the shared chappy.fish (Money Thing) account. Seen-question history is synced in table quiz_state. */
