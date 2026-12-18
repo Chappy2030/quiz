@@ -128,7 +128,7 @@ dialog a{color:var(--blue);font-size:13px}
 const GAME=15*60, KEY="quiz-thing-v1";
 let st={left:GAME,run:false,a:0,b:0,na:"Team A",nb:"Team B"};
 try{Object.assign(st,JSON.parse(localStorage.getItem(KEY)||"{}"));st.run=false}catch(e){}
-let shortTotal=0,shortLeft=0,shortRun=false,last=performance.now();
+let doneT=0,shortTotal=0,shortLeft=0,shortRun=false,last=performance.now();
 const $=s=>document.querySelector(s);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({left:st.left,a:st.a,b:st.b,na:st.na,nb:st.nb}))}catch(e){}};
 let ac;
@@ -148,7 +148,7 @@ function render(){
 function tick(now){
  const dt=(now-last)/1000;last=now;
  if(st.run&&st.left>0){st.left-=dt;if(st.left<=0){st.left=0;st.run=false;beep(3);save()}}
- if(shortRun&&shortLeft>0){shortLeft-=dt;if(shortLeft<=0){shortLeft=0;shortRun=false;beep(2)}}
+ if(shortRun&&shortLeft>0){shortLeft-=dt;if(shortLeft<=0){shortLeft=0;shortRun=false;beep(2);clearTimeout(doneT);doneT=setTimeout(()=>{if(shortLeft<=0){shortTotal=0}},5000)}}
  render();requestAnimationFrame(tick);
 }
 function toggleMain(){if(st.left<=0)return;st.run=!st.run;save()}
@@ -163,7 +163,7 @@ for(const [id,k] of [["#teamA","a"],["#teamB","b"]]){
  [-5,-1,1].forEach((v,i)=>b[i].onclick=()=>{st[k]+=v;save()});
 }
 document.querySelectorAll(".presets button").forEach(b=>b.onclick=()=>{
- const s=+b.dataset.s;shortTotal=s;shortLeft=s;shortRun=s>0;last=performance.now();
+ const s=+b.dataset.s;clearTimeout(doneT);shortTotal=s;shortLeft=s;shortRun=s>0;last=performance.now();
 });
 $("#dial").onclick=()=>{if(shortLeft>0)shortRun=!shortRun};
 let armed=0;
